@@ -2,6 +2,8 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { WeatherStore } from '../../state/weather.store';
 
+const DEBOUNCE_MS = 300;
+
 @Component({
   selector: 'app-search-bar',
   standalone: true,
@@ -38,7 +40,7 @@ import { WeatherStore } from '../../state/weather.store';
       <button
         (click)="onSearch()"
         aria-label="Search"
-        class="rounded-xl bg-white/20 p-3 text-white backdrop-blur-sm transition-all hover:bg-white/30 focus:outline-none focus:ring-2 focus:ring-white/20"
+        class="rounded-xl bg-white/20 p-3 text-white backdrop-blur-sm transition-all hover:bg-white/30 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-white/20"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -62,11 +64,35 @@ export class SearchBarComponent {
   protected readonly store = inject(WeatherStore);
   protected query = '';
 
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
   onQueryChange(value: string): void {
     this.query = value;
+    this.scheduleDebouncedSearch();
   }
 
   onSearch(): void {
+    this.cancelDebounce();
+    this.performSearch();
+  }
+
+  private scheduleDebouncedSearch(): void {
+    this.cancelDebounce();
+
+    this.debounceTimer = setTimeout(() => {
+      this.debounceTimer = null;
+      this.performSearch();
+    }, DEBOUNCE_MS);
+  }
+
+  private cancelDebounce(): void {
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+  }
+
+  private performSearch(): void {
     const trimmed = this.query.trim();
     if (trimmed) {
       this.store.searchCity(trimmed);
