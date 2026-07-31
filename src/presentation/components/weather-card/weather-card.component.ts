@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { gsap } from 'gsap';
 import { Weather } from '../../../domain/models/weather.model';
 import { WeatherIconComponent } from '../weather-icon/weather-icon.component';
 
@@ -19,7 +20,7 @@ export function degreesToCompass(degrees: number): string {
   imports: [WeatherIconComponent, DecimalPipe],
   template: `
     @if (weather(); as w) {
-      <div class="mx-4 rounded-2xl bg-white/10 p-6 backdrop-blur-md">
+      <div #cardElement data-animate="card" class="mx-4 rounded-2xl bg-white/10 p-6 backdrop-blur-md">
         <!-- Header: City & Icon -->
         <div class="mb-6 flex items-start justify-between">
           <div>
@@ -74,7 +75,7 @@ export function degreesToCompass(degrees: number): string {
             <span class="text-lg font-semibold text-white">{{ w.feelsLike | number:'1.0-1' }}°</span>
           </div>
 
-          <!-- Pressure (derived from nothing — use placeholder for now) -->
+          <!-- Visibility -->
           <div class="flex flex-col items-center rounded-xl bg-white/10 p-3">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-1 text-purple-300" aria-hidden="true">
               <circle cx="12" cy="12" r="10"/>
@@ -113,10 +114,38 @@ export function degreesToCompass(degrees: number): string {
     }
   `,
 })
-export class WeatherCardComponent {
+export class WeatherCardComponent implements AfterViewInit, OnDestroy {
   readonly weather = input<Weather | null>(null);
 
+  constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
+
   degreesToCompass = degreesToCompass;
+
+  ngAfterViewInit(): void {
+    this.animateEntrance();
+  }
+
+  ngOnDestroy(): void {
+    gsap.killTweensOf(this.elementRef.nativeElement);
+  }
+
+  private animateEntrance(): void {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const cardElement = this.elementRef.nativeElement.querySelector<HTMLElement>(
+      '[data-animate="card"]',
+    );
+    if (!cardElement) return;
+
+    gsap.fromTo(
+      cardElement,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
+    );
+  }
 
   getCloudCoverage(code: number): string {
     if (code >= 800 && code <= 801) return '0-25%';

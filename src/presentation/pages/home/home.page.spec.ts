@@ -5,6 +5,24 @@ import { WeatherStore } from '../../state/weather.store';
 import { Weather } from '../../../domain/models/weather.model';
 import { Forecast } from '../../../domain/models/forecast.model';
 
+// Mock window.matchMedia for GSAP prefers-reduced-motion check
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }),
+});
+
+// Mock GSAP
+vi.mock('gsap', () => ({
+  gsap: {
+    fromTo: vi.fn().mockReturnValue({ kill: vi.fn() }),
+    killTweensOf: vi.fn(),
+  },
+}));
+
 describe('HomePage', () => {
   async function setup(mockState: {
     hasWeather?: boolean;

@@ -1,10 +1,27 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { WeatherCardComponent } from './weather-card.component';
 import { WeatherIconComponent } from '../weather-icon/weather-icon.component';
 import { Weather } from '../../../domain/models/weather.model';
+
+// Mock matchMedia for prefers-reduced-motion
+const mockMatchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+Object.defineProperty(window, 'matchMedia', { value: mockMatchMedia, writable: true });
+
+// Mock GSAP
+const { mockGsapFromTo, mockGsapKillTweensOf } = vi.hoisted(() => ({
+  mockGsapFromTo: vi.fn().mockReturnValue({ kill: vi.fn() }),
+  mockGsapKillTweensOf: vi.fn(),
+}));
+
+vi.mock('gsap', () => ({
+  gsap: {
+    fromTo: mockGsapFromTo,
+    killTweensOf: mockGsapKillTweensOf,
+  },
+}));
 
 // Stub for the WeatherIconComponent since it uses Lucide which needs real DOM setup
 @Component({
@@ -98,5 +115,53 @@ describe('WeatherCardComponent', () => {
     const element = f.nativeElement as HTMLElement;
     // Should not have city name or temperature displayed
     expect(element.textContent?.trim()).toBe('');
+  });
+
+  describe('animations', () => {
+    beforeEach(() => {
+      mockGsapFromTo.mockClear();
+      mockGsapKillTweensOf.mockClear();
+      mockMatchMedia.mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    });
+
+    it('should animate card entrance when weather data is provided', async () => {
+      await setup(createWeather());
+      // Animation should be triggered on the card element
+      expect(mockGsapFromTo).toHaveBeenCalled();
+    });
+
+    it('should use fade-in and slide-up animation properties', async () => {
+      await setup(createWeather());
+
+      const callArgs = mockGsapFromTo.mock.calls[0];
+      if (callArgs) {
+        // from properties
+        expect(callArgs[1]).toMatchObject({ opacity: 0, y: 20 });
+        // to properties
+        expect(callArgs[2]).toMatchObject({ opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' });
+      }
+    });
+
+    it('should NOT animate when weather is null', async () => {
+      mockGsapFromTo.mockClear();
+      await setup(null);
+      expect(mockGsapFromTo).not.toHaveBeenCalled();
+    });
+
+    it('should skip animations when prefers-reduced-motion is set', async () => {
+      mockMatchMedia.mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+      mockGsapFromTo.mockClear();
+
+      await setup(createWeather());
+      expect(mockGsapFromTo).not.toHaveBeenCalled();
+    });
+
+    it('should clean up tweens on destroy', async () => {
+      const f = await setup(createWeather());
+      mockGsapKillTweensOf.mockClear();
+
+      f.destroy();
+      expect(mockGsapKillTweensOf).toHaveBeenCalled();
+    });
   });
 });

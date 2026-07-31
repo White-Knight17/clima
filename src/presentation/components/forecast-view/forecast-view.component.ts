@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
+import { gsap } from 'gsap';
 import { Forecast } from '../../../domain/models/forecast.model';
 import { WeatherIconComponent } from '../weather-icon/weather-icon.component';
 
@@ -16,6 +17,7 @@ import { WeatherIconComponent } from '../weather-icon/weather-icon.component';
           @for (day of forecastData; track day.date; let i = $index) {
             <div
               data-testid="forecast-card"
+              data-animate="forecast-card"
               class="flex min-w-[120px] shrink-0 flex-col items-center rounded-xl bg-white/10 p-4 backdrop-blur-sm lg:min-w-0"
             >
               <span class="text-sm font-semibold text-white">
@@ -38,6 +40,40 @@ import { WeatherIconComponent } from '../weather-icon/weather-icon.component';
     }
   `,
 })
-export class ForecastViewComponent {
+export class ForecastViewComponent implements AfterViewInit, OnDestroy {
   readonly forecast = input<Forecast[] | null>(null);
+
+  constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
+
+  ngAfterViewInit(): void {
+    this.animateEntrance();
+  }
+
+  ngOnDestroy(): void {
+    gsap.killTweensOf(this.elementRef.nativeElement);
+  }
+
+  private animateEntrance(): void {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const cards = this.elementRef.nativeElement.querySelectorAll<HTMLElement>(
+      '[data-animate="forecast-card"]',
+    );
+    if (!cards.length) return;
+
+    gsap.fromTo(
+      cards,
+      { opacity: 0, y: 20 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        stagger: 0.05,
+        ease: 'power2.out',
+      },
+    );
+  }
 }

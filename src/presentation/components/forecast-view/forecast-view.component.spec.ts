@@ -1,9 +1,27 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, input } from '@angular/core';
 import { ForecastViewComponent } from './forecast-view.component';
 import { WeatherIconComponent } from '../weather-icon/weather-icon.component';
 import { Forecast } from '../../../domain/models/forecast.model';
+
+// Mock window.matchMedia for GSAP prefers-reduced-motion check
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }),
+});
+
+// Mock GSAP
+vi.mock('gsap', () => ({
+  gsap: {
+    fromTo: vi.fn().mockReturnValue({ kill: vi.fn() }),
+    killTweensOf: vi.fn(),
+  },
+}));
 
 // Stub for WeatherIconComponent
 @Component({
@@ -99,5 +117,73 @@ describe('ForecastViewComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.textContent?.trim()).toBe('');
+  });
+
+  describe('animations', () => {
+    let mockGsapFromTo: ReturnType<typeof vi.fn>;
+    let mockGsapKillTweensOf: ReturnType<typeof vi.fn>;
+
+    beforeEach(async () => {
+      const gsapModule = await import('gsap');
+      mockGsapFromTo = gsapModule.gsap.fromTo as any;
+      mockGsapKillTweensOf = gsapModule.gsap.killTweensOf as any;
+      mockGsapFromTo.mockClear();
+      mockGsapKillTweensOf.mockClear();
+    });
+
+    it('should animate forecast cards with stagger', async () => {
+      const fixture = await setup();
+      expect(mockGsapFromTo).toHaveBeenCalled();
+    });
+
+    it('should apply stagger delay of 50ms per card', async () => {
+      const fixture = await setup();
+
+      const callArgs = mockGsapFromTo.mock.calls[0];
+      if (callArgs) {
+        expect(callArgs[1]).toMatchObject({ opacity: 0, y: 20 });
+        expect(callArgs[2]).toMatchObject({
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          stagger: 0.05,
+          ease: 'power2.out',
+        });
+      }
+    });
+
+    it('should NOT animate when forecast is null', async () => {
+      mockGsapFromTo.mockClear();
+      const fixture = await setup(null);
+      expect(mockGsapFromTo).not.toHaveBeenCalled();
+    });
+
+    it('should skip animations when prefers-reduced-motion is set', async () => {
+      const matchMedia = window.matchMedia as any;
+      matchMedia.mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      });
+      mockGsapFromTo.mockClear();
+
+      const fixture = await setup();
+      expect(mockGsapFromTo).not.toHaveBeenCalled();
+
+      // Restore
+      matchMedia.mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      });
+    });
+
+    it('should clean up tweens on destroy', async () => {
+      const fixture = await setup();
+      mockGsapKillTweensOf.mockClear();
+
+      fixture.destroy();
+      expect(mockGsapKillTweensOf).toHaveBeenCalled();
+    });
   });
 });
