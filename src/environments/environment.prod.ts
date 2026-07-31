@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
   openWeatherMap: {
-    apiKey: 'a306f4c68e96fc9a336a537fa5fef1b8',
+    apiKey: 'NG_APP_API_KEY',
     baseUrl: 'https://api.openweathermap.org/data/2.5',
     geoUrl: 'https://api.openweathermap.org/geo/1.0',
   },
