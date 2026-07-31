@@ -90,4 +90,76 @@ describe('HomePage', () => {
     expect(element.querySelector('app-weather-card')).toBeNull();
     expect(element.querySelector('app-skeleton-loader')).toBeNull();
   });
+
+  describe('geolocation', () => {
+    it('should request geolocation on init and call loadWeatherByCoordinates', async () => {
+      const mockPosition = {
+        coords: { latitude: 48.8566, longitude: 2.3522, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null },
+        timestamp: Date.now(),
+      };
+
+      const mockGeolocation = {
+        getCurrentPosition: vi.fn((success: any) => success(mockPosition)),
+        watchPosition: vi.fn(),
+        clearWatch: vi.fn(),
+      };
+
+      Object.defineProperty(navigator, 'geolocation', {
+        value: mockGeolocation,
+        writable: true,
+      });
+
+      const mockStore: Partial<WeatherStore> = {
+        currentWeather: vi.fn(() => null) as any,
+        forecast: vi.fn(() => null) as any,
+        isLoading: vi.fn(() => false) as any,
+        error: vi.fn(() => null) as any,
+        hasWeather: vi.fn(() => false) as any,
+        hasError: vi.fn(() => false) as any,
+        searchQuery: vi.fn(() => '') as any,
+        loadWeatherByCoordinates: vi.fn(),
+        clearError: vi.fn(),
+        searchCity: vi.fn(),
+      };
+
+      await TestBed.configureTestingModule({
+        imports: [HomePage],
+        providers: [{ provide: WeatherStore, useValue: mockStore }],
+      }).compileComponents();
+
+      const fixture = TestBed.createComponent(HomePage);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(mockStore.loadWeatherByCoordinates).toHaveBeenCalledWith(48.8566, 2.3522);
+    });
+
+    it('should gracefully handle geolocation not available', async () => {
+      Object.defineProperty(navigator, 'geolocation', { value: undefined, writable: true });
+
+      const mockStore: Partial<WeatherStore> = {
+        currentWeather: vi.fn(() => null) as any,
+        forecast: vi.fn(() => null) as any,
+        isLoading: vi.fn(() => false) as any,
+        error: vi.fn(() => null) as any,
+        hasWeather: vi.fn(() => false) as any,
+        hasError: vi.fn(() => false) as any,
+        searchQuery: vi.fn(() => '') as any,
+        loadWeatherByCoordinates: vi.fn(),
+        clearError: vi.fn(),
+        searchCity: vi.fn(),
+      };
+
+      await TestBed.configureTestingModule({
+        imports: [HomePage],
+        providers: [{ provide: WeatherStore, useValue: mockStore }],
+      }).compileComponents();
+
+      const fixture = TestBed.createComponent(HomePage);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(mockStore.loadWeatherByCoordinates).not.toHaveBeenCalled();
+    });
+  });
 });
