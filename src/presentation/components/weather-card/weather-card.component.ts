@@ -39,7 +39,7 @@ export function degreesToCompass(degrees: number): string {
 
         <!-- Main Temperature -->
         <div class="mb-6 text-center">
-          <span class="text-7xl font-light text-white">{{ w.temperature | number:'1.0-1' }}°</span>
+          <span class="text-5xl font-light text-white sm:text-7xl">{{ w.temperature | number:'1.0-1' }}°</span>
           <p class="mt-1 text-sm text-white/70">Feels like {{ w.feelsLike | number:'1.0-1' }}°</p>
         </div>
 

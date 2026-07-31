@@ -17,8 +17,8 @@ import { ErrorToastComponent } from '../../components/error-toast/error-toast.co
     ErrorToastComponent,
   ],
   template: `
-    <div class="min-h-screen transition-colors duration-500">
-      <div class="mx-auto max-w-2xl">
+    <main class="min-h-screen transition-colors duration-500" role="main">
+      <div class="mx-auto max-w-2xl px-2 sm:px-4">
         <!-- Search Bar -->
         <app-search-bar />
 
@@ -36,7 +36,7 @@ import { ErrorToastComponent } from '../../components/error-toast/error-toast.co
           <app-forecast-view [forecast]="store.forecast()" />
         }
       </div>
-    </div>
+    </main>
   `,
 })
 export class HomePage implements OnInit {
