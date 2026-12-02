@@ -1,5 +1,9 @@
 export interface OpenWeatherCurrentResponse {
   name: string;
+  coord?: {
+    lat: number;
+    lon: number;
+  };
   sys: {
     country: string;
     sunrise: number;
@@ -9,7 +13,12 @@ export interface OpenWeatherCurrentResponse {
     temp: number;
     feels_like: number;
     humidity: number;
+    pressure?: number;
   };
+  clouds?: {
+    all: number;
+  };
+  visibility?: number;
   weather: Array<{
     id: number;
     description: string;
@@ -18,6 +27,12 @@ export interface OpenWeatherCurrentResponse {
   wind: {
     speed: number;
     deg: number;
+  };
+  rain?: {
+    '1h'?: number;
+  };
+  snow?: {
+    '1h'?: number;
   };
   dt: number;
 }
@@ -36,6 +51,7 @@ export interface OpenWeatherForecastItem {
     icon: string;
   }>;
   dt_txt: string;
+  pop?: number;
 }
 
 export interface OpenWeatherForecastResponse {

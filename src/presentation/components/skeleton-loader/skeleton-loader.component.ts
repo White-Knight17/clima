@@ -1,34 +1,24 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 @Component({
   selector: 'app-skeleton-loader',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div role="status" class="w-full animate-pulse space-y-4 p-4">
-      <!-- City name skeleton -->
-      <div class="h-6 w-40 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+    <div role="status" class="animate-pulse px-0 py-2" aria-live="polite">
+      <div class="h-3 w-28 bg-current/20"></div>
+      <div class="mt-6 h-24 w-48 bg-current/20 sm:h-32 sm:w-64"></div>
+      <div class="mt-4 h-3 w-40 bg-current/12"></div>
 
-      <!-- Main temperature skeleton -->
-      <div class="flex items-center gap-4">
-        <div class="h-16 w-24 rounded-lg bg-gray-300 dark:bg-gray-600"></div>
-        <div class="space-y-2">
-          <div class="h-4 w-32 rounded bg-gray-300 dark:bg-gray-600"></div>
-          <div class="h-4 w-24 rounded bg-gray-300 dark:bg-gray-600"></div>
-        </div>
-      </div>
-
-      <!-- Metrics skeleton grid -->
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div class="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-3">
         @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-          <div class="space-y-2 rounded-lg bg-white/20 p-3">
-            <div class="mx-auto h-8 w-8 rounded-full bg-gray-300 dark:bg-gray-600"></div>
-            <div class="mx-auto h-4 w-16 rounded bg-gray-300 dark:bg-gray-600"></div>
-            <div class="mx-auto h-6 w-12 rounded bg-gray-300 dark:bg-gray-600"></div>
+          <div class="space-y-2">
+            <div class="h-2 w-16 bg-current/12"></div>
+            <div class="h-5 w-20 bg-current/20"></div>
           </div>
         }
       </div>
 
-      <span class="sr-only">Loading weather data...</span>
+      <span class="sr-only">Loading conditions…</span>
     </div>
   `,
 })

@@ -97,6 +97,60 @@ describe('ForecastMapper', () => {
     expect(forecasts[1].dayName).not.toBe(forecasts[0].dayName);
   });
 
+  it('should map the highest probability of precipitation of the day as a percentage', () => {
+    const withPop: OpenWeatherForecastResponse = {
+      list: [
+        {
+          dt: 1722470400,
+          main: { temp: 20, temp_min: 18, temp_max: 22, humidity: 70 },
+          weather: [{ id: 500, description: 'light rain', icon: '10d' }],
+          dt_txt: `${day1} 00:00:00`,
+          pop: 0.15,
+        },
+        {
+          dt: 1722481200,
+          main: { temp: 22, temp_min: 19, temp_max: 24, humidity: 65 },
+          weather: [{ id: 500, description: 'light rain', icon: '10d' }],
+          dt_txt: `${day1} 03:00:00`,
+          pop: 0.72,
+        },
+        {
+          dt: 1722492000,
+          main: { temp: 25, temp_min: 23, temp_max: 27, humidity: 60 },
+          weather: [{ id: 500, description: 'light rain', icon: '10d' }],
+          dt_txt: `${day1} 06:00:00`,
+          pop: 0.38,
+        },
+      ],
+    };
+
+    const forecasts = ForecastMapper.toDomain(withPop);
+
+    expect(forecasts[0].precipitationChancePct).toBe(72);
+  });
+
+  it('should report zero probability of precipitation when the payload omits it', () => {
+    const forecasts = ForecastMapper.toDomain(mockResponse);
+
+    expect(forecasts[0].precipitationChancePct).toBe(0);
+  });
+
+  it('should return at most five days even when the payload touches a sixth', () => {
+    const slots = Array.from({ length: 6 }, (_, day) =>
+      Array.from({ length: 4 }, (_, slot) => ({
+        dt: 1722470400 + (day * 4 + slot) * 10800,
+        main: { temp: 20, temp_min: 18, temp_max: 22, humidity: 70 },
+        weather: [{ id: 800, description: 'clear sky', icon: '01d' }],
+        dt_txt: `2026-08-0${day + 1} 0${slot * 3}:00:00`,
+        pop: 0.1,
+      })),
+    ).flat();
+
+    const forecasts = ForecastMapper.toDomain({ list: slots });
+
+    expect(forecasts).toHaveLength(5);
+  });
+
   it('should return empty array for empty forecast list', () => {
     const forecasts = ForecastMapper.toDomain({ list: [] });
 

@@ -13,7 +13,16 @@ describe('Weather model', () => {
       conditionCode: 800,
       windSpeed: 3.6,
       windDirection: 220,
-      precipitation: 0,
+      rainMm1h: 0,
+      snowMm1h: 0,
+      visibilityM: 10000,
+      pressureHpa: 1013,
+      cloudCoverPct: 12,
+      latitude: 51.51,
+      longitude: -0.13,
+      sunriseUnix: 1000,
+      sunsetUnix: 2000,
+      observedAtUnix: 1500,
       icon: '01d',
       isNight: false,
     };
@@ -27,9 +36,42 @@ describe('Weather model', () => {
     expect(weather.conditionCode).toBe(800);
     expect(weather.windSpeed).toBe(3.6);
     expect(weather.windDirection).toBe(220);
-    expect(weather.precipitation).toBe(0);
+    expect(weather.rainMm1h).toBe(0);
+    expect(weather.visibilityM).toBe(10000);
+    expect(weather.pressureHpa).toBe(1013);
+    expect(weather.cloudCoverPct).toBe(12);
     expect(weather.icon).toBe('01d');
     expect(weather.isNight).toBe(false);
+  });
+
+  it('should allow unknown measurements to be null instead of a fabricated value', () => {
+    const partial: Weather = {
+      city: 'Reykjavik',
+      country: 'IS',
+      temperature: 4,
+      feelsLike: 1,
+      humidity: 90,
+      description: 'overcast clouds',
+      conditionCode: 804,
+      windSpeed: 9,
+      windDirection: 300,
+      rainMm1h: 0,
+      snowMm1h: 0,
+      visibilityM: null,
+      pressureHpa: null,
+      cloudCoverPct: null,
+      latitude: null,
+      longitude: null,
+      sunriseUnix: 0,
+      sunsetUnix: 0,
+      observedAtUnix: 0,
+      icon: '04d',
+      isNight: false,
+    };
+
+    expect(partial.visibilityM).toBeNull();
+    expect(partial.pressureHpa).toBeNull();
+    expect(partial.cloudCoverPct).toBeNull();
   });
 
   it('should correctly identify nighttime weather', () => {
@@ -43,7 +85,16 @@ describe('Weather model', () => {
       conditionCode: 801,
       windSpeed: 2.1,
       windDirection: 180,
-      precipitation: 5,
+      rainMm1h: 0,
+      snowMm1h: 0,
+      visibilityM: 8000,
+      pressureHpa: 1008,
+      cloudCoverPct: 30,
+      latitude: 48.85,
+      longitude: 2.35,
+      sunriseUnix: 1000,
+      sunsetUnix: 2000,
+      observedAtUnix: 2100,
       icon: '01n',
       isNight: true,
     };
@@ -63,13 +114,23 @@ describe('Weather model', () => {
       conditionCode: 601,
       windSpeed: 5.0,
       windDirection: 350,
-      precipitation: 80,
+      rainMm1h: 0,
+      snowMm1h: 2.4,
+      visibilityM: 2500,
+      pressureHpa: 1020,
+      cloudCoverPct: 100,
+      latitude: 55.75,
+      longitude: 37.61,
+      sunriseUnix: 1000,
+      sunsetUnix: 2000,
+      observedAtUnix: 1500,
       icon: '13d',
       isNight: false,
     };
 
     expect(coldWeather.temperature).toBe(-10.0);
     expect(coldWeather.feelsLike).toBe(-15.5);
+    expect(coldWeather.snowMm1h).toBe(2.4);
     expect(coldWeather.description).toBe('snow');
   });
 });

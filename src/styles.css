@@ -1,44 +1,66 @@
-/* Tailwind CSS */
 @import 'tailwindcss';
 
-/* Dynamic Weather Backgrounds */
-.bg-clear-day {
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 30%, #60a5fa 60%, #93c5fd 100%);
+@theme {
+  --font-instrument: 'Anybody', ui-sans-serif, system-ui, sans-serif;
 }
 
-.bg-night {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 30%, #334155 60%, #1e1b4b 100%);
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background-color: #12181c;
+    color: #f6f2e8;
+    font-family: var(--font-instrument);
+    font-variation-settings: 'wdth' 100;
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: currentColor;
+  }
 }
 
-.bg-few-clouds {
-  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 30%, #94a3b8 60%, #93c5fd 100%);
+/**
+ * Silk-screen labels on a physical instrument: short, tight, uppercase because
+ * that is how a real panel is printed, not as decoration above a heading.
+ */
+.instrument-label {
+  font-family: var(--font-instrument);
+  font-size: 0.66rem;
+  font-variation-settings: 'wdth' 92;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
-.bg-cloudy {
-  background: linear-gradient(135deg, #64748b 0%, #94a3b8 30%, #cbd5e1 60%, #94a3b8 100%);
+.instrument-value {
+  font-family: var(--font-instrument);
+  font-size: 1.05rem;
+  font-variation-settings: 'wdth' 90;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 
-.bg-rain {
-  background: linear-gradient(135deg, #374151 0%, #4b5563 30%, #6b7280 60%, #4b5563 100%);
+.width-narrow {
+  font-variation-settings: 'wdth' 80;
 }
 
-.bg-drizzle {
-  background: linear-gradient(135deg, #4b5563 0%, #6b7280 30%, #9ca3af 60%, #6b7280 100%);
-}
-
-.bg-thunderstorm {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 30%, #4338ca 40%, #6366f1 50%, #27272a 100%);
-}
-
-.bg-snow {
-  background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 30%, #cbd5e1 60%, #f8fafc 100%);
-}
-
-.bg-mist {
-  background: linear-gradient(135deg, #9ca3af 0%, #d1d5db 30%, #e5e7eb 60%, #d1d5db 100%);
-}
-
-/* Smooth theme transition */
-html, body {
-  transition: background 500ms ease-in-out;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

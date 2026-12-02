@@ -39,7 +39,7 @@ describe('ErrorToastComponent', () => {
     expect(alertElement).toBeNull();
   });
 
-  it('should call WeatherStore.clearError() on retry button click', async () => {
+  it('should dismiss the message and clear the error', async () => {
     const fixture = await setup('Some error');
     const element = fixture.nativeElement as HTMLElement;
 

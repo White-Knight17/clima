@@ -1,8 +1,5 @@
 :host {
   display: block;
   min-height: 100dvh;
-}
-
-.app-wrapper {
-  min-height: 100dvh;
+  background-color: var(--color-ink);
 }

@@ -6,6 +6,7 @@ import { App } from './app';
 import { WeatherStore } from '../presentation/state/weather.store';
 import { Weather } from '../domain/models/weather.model';
 
+
 // Hoisted mocks so vitest intercepts module loading
 const { mockLenisDestroy, mockLenisRaf, mockLenisConstructed } = vi.hoisted(() => {
   const mockLenisDestroy = vi.fn();
@@ -146,75 +147,4 @@ describe('App', () => {
     expect(mockTickerRemove).toHaveBeenCalledTimes(1);
   });
 
-  it('should have dynamic background class from weather condition', async () => {
-    const { mockStore } = await setup();
-    mockStore.currentWeather.set({
-      city: 'Paris',
-      country: 'FR',
-      temperature: 15,
-      feelsLike: 13,
-      humidity: 80,
-      description: 'moderate rain',
-      conditionCode: 501,
-      windSpeed: 5,
-      windDirection: 180,
-      precipitation: 90,
-      icon: '10d',
-      isNight: false,
-    });
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wrapper = fixture.nativeElement.querySelector('.app-wrapper') as HTMLElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper.className).toContain('bg-rain');
-  });
-
-  it('should have clear sky background class for clear weather', async () => {
-    const { mockStore } = await setup();
-    mockStore.currentWeather.set({
-      city: 'Madrid',
-      country: 'ES',
-      temperature: 28,
-      feelsLike: 27,
-      humidity: 40,
-      description: 'clear sky',
-      conditionCode: 800,
-      windSpeed: 3,
-      windDirection: 220,
-      precipitation: 0,
-      icon: '01d',
-      isNight: false,
-    });
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wrapper = fixture.nativeElement.querySelector('.app-wrapper') as HTMLElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper.className).toContain('bg-clear-day');
-  });
-
-  it('should apply night background for night weather', async () => {
-    const { mockStore } = await setup();
-    mockStore.currentWeather.set({
-      city: 'Tokyo',
-      country: 'JP',
-      temperature: 20,
-      feelsLike: 19,
-      humidity: 60,
-      description: 'clear sky',
-      conditionCode: 800,
-      windSpeed: 2,
-      windDirection: 90,
-      precipitation: 0,
-      icon: '01n',
-      isNight: true,
-    });
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wrapper = fixture.nativeElement.querySelector('.app-wrapper') as HTMLElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper.className).toContain('bg-night');
-  });
 });

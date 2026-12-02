@@ -1,165 +1,152 @@
-import { describe, it, expect, vi } from 'vitest';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { HomePage } from './home.page';
 import { WeatherStore } from '../../state/weather.store';
-import { Weather } from '../../../domain/models/weather.model';
-import { Forecast } from '../../../domain/models/forecast.model';
-
-// Mock window.matchMedia for GSAP prefers-reduced-motion check
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockReturnValue({
-    matches: false,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }),
-});
-
-// Mock GSAP
-vi.mock('gsap', () => ({
-  gsap: {
-    fromTo: vi.fn().mockReturnValue({ kill: vi.fn() }),
-    killTweensOf: vi.fn(),
-  },
-}));
+import { makeWeather, makeForecast } from '../../../testing/weather.factory';
 
 describe('HomePage', () => {
-  async function setup(mockState: {
-    hasWeather?: boolean;
+  let fixture: ComponentFixture<HomePage>;
+  let reducedMotion = true;
+
+  function createStore(options: {
+    weather?: ReturnType<typeof makeWeather> | null;
+    forecast?: ReturnType<typeof makeForecast>[] | null;
     isLoading?: boolean;
-    hasError?: boolean;
-    errorMessage?: string;
-  } = {}): Promise<ComponentFixture<HomePage>> {
-    const mockStore: Partial<WeatherStore> = {
-      currentWeather: vi.fn(() => mockState.hasWeather ? {} as Weather : null) as any,
-      forecast: vi.fn(() => mockState.hasWeather ? [] as Forecast[] : null) as any,
-      isLoading: vi.fn(() => mockState.isLoading ?? false) as any,
-      error: vi.fn(() => mockState.hasError ? (mockState.errorMessage ?? 'Error') : null) as any,
-      hasWeather: vi.fn(() => mockState.hasWeather ?? false) as any,
-      hasError: vi.fn(() => mockState.hasError ?? false) as any,
-      searchQuery: vi.fn(() => '') as any,
-      loadWeatherByCoordinates: vi.fn(),
-      clearError: vi.fn(),
+    error?: string | null;
+  } = {}) {
+    return {
+      currentWeather: signal(options.weather ?? null),
+      forecast: signal(options.forecast ?? null),
+      isLoading: signal(options.isLoading ?? false),
+      error: signal(options.error ?? null),
+      searchQuery: signal(''),
+      hasWeather: () => Boolean(options.weather),
+      hasError: () => Boolean(options.error),
       searchCity: vi.fn(),
+      loadWeatherByCoordinates: vi.fn().mockResolvedValue(undefined),
+      clearError: vi.fn(),
     };
-
-    await TestBed.configureTestingModule({
-      imports: [HomePage],
-      providers: [{ provide: WeatherStore, useValue: mockStore }],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(HomePage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    return fixture;
   }
 
-  it('should render the search bar', async () => {
-    const fixture = await setup({ isLoading: true });
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-search-bar')).toBeTruthy();
-  });
+  async function setup(store = createStore()): Promise<ReturnType<typeof createStore>> {
+    await TestBed.configureTestingModule({
+      imports: [HomePage],
+      providers: [{ provide: WeatherStore, useValue: store }],
+    }).compileComponents();
 
-  it('should show skeleton loader when isLoading is true', async () => {
-    const fixture = await setup({ isLoading: true });
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-skeleton-loader')).toBeTruthy();
-  });
+    fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
-  it('should show weather card when hasWeather is true', async () => {
-    const fixture = await setup({ hasWeather: true });
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-weather-card')).toBeTruthy();
-  });
+    return store;
+  }
 
-  it('should show forecast view when hasWeather is true', async () => {
-    const fixture = await setup({ hasWeather: true });
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-forecast-view')).toBeTruthy();
-  });
+  beforeEach(() => {
+    reducedMotion = true;
 
-  it('should show error toast when hasError is true', async () => {
-    const fixture = await setup({ hasError: true, errorMessage: 'City not found' });
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-error-toast')).toBeTruthy();
-  });
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: reducedMotion && query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
 
-  it('should not show weather content when no weather loaded', async () => {
-    const fixture = await setup({ hasWeather: false, isLoading: false });
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-weather-card')).toBeNull();
-    expect(element.querySelector('app-skeleton-loader')).toBeNull();
-  });
-
-  describe('geolocation', () => {
-    it('should request geolocation on init and call loadWeatherByCoordinates', async () => {
-      const mockPosition = {
-        coords: { latitude: 48.8566, longitude: 2.3522, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null },
-        timestamp: Date.now(),
-      };
-
-      const mockGeolocation = {
-        getCurrentPosition: vi.fn((success: any) => success(mockPosition)),
-        watchPosition: vi.fn(),
-        clearWatch: vi.fn(),
-      };
-
-      Object.defineProperty(navigator, 'geolocation', {
-        value: mockGeolocation,
-        writable: true,
-      });
-
-      const mockStore: Partial<WeatherStore> = {
-        currentWeather: vi.fn(() => null) as any,
-        forecast: vi.fn(() => null) as any,
-        isLoading: vi.fn(() => false) as any,
-        error: vi.fn(() => null) as any,
-        hasWeather: vi.fn(() => false) as any,
-        hasError: vi.fn(() => false) as any,
-        searchQuery: vi.fn(() => '') as any,
-        loadWeatherByCoordinates: vi.fn(),
-        clearError: vi.fn(),
-        searchCity: vi.fn(),
-      };
-
-      await TestBed.configureTestingModule({
-        imports: [HomePage],
-        providers: [{ provide: WeatherStore, useValue: mockStore }],
-      }).compileComponents();
-
-      const fixture = TestBed.createComponent(HomePage);
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(mockStore.loadWeatherByCoordinates).toHaveBeenCalledWith(48.8566, 2.3522);
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: vi.fn() },
     });
+  });
 
-    it('should gracefully handle geolocation not available', async () => {
-      Object.defineProperty(navigator, 'geolocation', { value: undefined, writable: true });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
-      const mockStore: Partial<WeatherStore> = {
-        currentWeather: vi.fn(() => null) as any,
-        forecast: vi.fn(() => null) as any,
-        isLoading: vi.fn(() => false) as any,
-        error: vi.fn(() => null) as any,
-        hasWeather: vi.fn(() => false) as any,
-        hasError: vi.fn(() => false) as any,
-        searchQuery: vi.fn(() => '') as any,
-        loadWeatherByCoordinates: vi.fn(),
-        clearError: vi.fn(),
-        searchCity: vi.fn(),
-      };
+  it('should paint the field from the condition palette', async () => {
+    await setup(createStore({ weather: makeWeather({ conditionCode: 800, isNight: false }) }));
 
-      await TestBed.configureTestingModule({
-        imports: [HomePage],
-        providers: [{ provide: WeatherStore, useValue: mockStore }],
-      }).compileComponents();
+    const main = fixture.nativeElement.querySelector('main') as HTMLElement;
 
-      const fixture = TestBed.createComponent(HomePage);
-      fixture.detectChanges();
-      await fixture.whenStable();
+    expect(main.style.backgroundColor).toBe('rgb(255, 197, 61)');
+  });
 
-      expect(mockStore.loadWeatherByCoordinates).not.toHaveBeenCalled();
-    });
+  it('should use a different field for a night reading', async () => {
+    await setup(createStore({ weather: makeWeather({ conditionCode: 800, isNight: true }) }));
+
+    const main = fixture.nativeElement.querySelector('main') as HTMLElement;
+
+    expect(main.style.backgroundColor).toBe('rgb(16, 26, 51)');
+  });
+
+  it('should render the search bar so a visit is never a dead end', async () => {
+    await setup();
+
+    expect(fixture.nativeElement.querySelector('app-search-bar')).toBeTruthy();
+  });
+
+  it('should invite a search before any reading has arrived', async () => {
+    await setup();
+
+    expect(fixture.nativeElement.textContent).toContain('Search for a city');
+  });
+
+  it('should compose the odometer, the panel, the sun path and the strip', async () => {
+    await setup(
+      createStore({
+        weather: makeWeather({ temperature: 27.4, city: 'Palermo', country: 'AR' }),
+        forecast: [makeForecast()],
+      }),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('app-odometer')).toBeTruthy();
+    expect(element.querySelector('app-instrument-panel')).toBeTruthy();
+    expect(element.querySelector('app-sun-path')).toBeTruthy();
+    expect(element.querySelector('app-forecast-strip ol')).toBeTruthy();
+    expect(element.textContent).toContain('Palermo, AR');
+  });
+
+  it('should show the skeleton while a reading is in flight', async () => {
+    await setup(createStore({ isLoading: true }));
+
+    expect(fixture.nativeElement.querySelector('app-skeleton-loader')).toBeTruthy();
+  });
+
+  it('should carry the error message inside the panel', async () => {
+    await setup(createStore({ error: 'City not found. Please try again.' }));
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'City not found',
+    );
+  });
+
+  it('should ask for the location once on load', async () => {
+    await setup();
+
+    expect(navigator.geolocation.getCurrentPosition).toHaveBeenCalledTimes(1);
+  });
+
+  it('should survive without a geolocation API', async () => {
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: undefined });
+
+    await expect(setup()).resolves.toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-search-bar')).toBeTruthy();
+  });
+
+  it('should reveal every block immediately when reduced motion is requested', async () => {
+    await setup(createStore({ weather: makeWeather() }));
+
+    const blocks = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-enter]') as NodeListOf<HTMLElement>,
+    );
+
+    expect(blocks.length).toBeGreaterThan(2);
+    expect(blocks.every((block) => block.style.opacity === '1')).toBe(true);
   });
 });

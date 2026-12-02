@@ -5,6 +5,7 @@ import { OpenWeatherCurrentResponse } from '../api/api-types';
 describe('WeatherMapper', () => {
   const dayResponse: OpenWeatherCurrentResponse = {
     name: 'London',
+    coord: { lat: 51.51, lon: -0.13 },
     sys: {
       country: 'GB',
       sunrise: 1000,
@@ -14,7 +15,10 @@ describe('WeatherMapper', () => {
       temp: 24.5,
       feels_like: 23.0,
       humidity: 65,
+      pressure: 1013,
     },
+    clouds: { all: 88 },
+    visibility: 10000,
     weather: [
       {
         id: 800,
@@ -31,6 +35,7 @@ describe('WeatherMapper', () => {
 
   const nightResponse: OpenWeatherCurrentResponse = {
     name: 'Paris',
+    coord: { lat: 48.85, lon: 2.35 },
     sys: {
       country: 'FR',
       sunrise: 1000,
@@ -69,7 +74,65 @@ describe('WeatherMapper', () => {
     expect(weather.windDirection).toBe(220);
     expect(weather.icon).toBe('01d');
     expect(weather.isNight).toBe(false);
-    expect(weather.precipitation).toBe(0);
+    expect(weather.latitude).toBe(51.51);
+    expect(weather.longitude).toBe(-0.13);
+  });
+
+  it('should preserve the real observation window used to place the sun', () => {
+    const weather = WeatherMapper.toDomain(dayResponse);
+
+    expect(weather.observedAtUnix).toBe(1500);
+    expect(weather.sunriseUnix).toBe(1000);
+    expect(weather.sunsetUnix).toBe(2000);
+  });
+
+  it('should map visibility, pressure and cloud cover from the payload', () => {
+    const weather = WeatherMapper.toDomain(dayResponse);
+
+    expect(weather.visibilityM).toBe(10000);
+    expect(weather.pressureHpa).toBe(1013);
+    expect(weather.cloudCoverPct).toBe(88);
+  });
+
+  it('should map rain and snow accumulation in millimetres', () => {
+    const rainy = WeatherMapper.toDomain({
+      ...dayResponse,
+      rain: { '1h': 0.4 },
+      snow: { '1h': 1.2 },
+    });
+
+    expect(rainy.rainMm1h).toBe(0.4);
+    expect(rainy.snowMm1h).toBe(1.2);
+  });
+
+  it('should report zero accumulation when the payload omits rain and snow', () => {
+    const weather = WeatherMapper.toDomain(dayResponse);
+
+    expect(weather.rainMm1h).toBe(0);
+    expect(weather.snowMm1h).toBe(0);
+  });
+
+  it('should report unknown visibility as null instead of inventing a value', () => {
+    const { visibility: _omitted, ...withoutVisibility } = dayResponse;
+    const weather = WeatherMapper.toDomain(withoutVisibility);
+
+    expect(weather.visibilityM).toBeNull();
+  });
+
+  it('should report unknown cloud cover as null instead of inventing a range', () => {
+    const { clouds: _omitted, ...withoutClouds } = dayResponse;
+    const weather = WeatherMapper.toDomain(withoutClouds);
+
+    expect(weather.cloudCoverPct).toBeNull();
+  });
+
+  it('should report unknown pressure as null', () => {
+    const weather = WeatherMapper.toDomain({
+      ...nightResponse,
+      main: { ...nightResponse.main },
+    });
+
+    expect(weather.pressureHpa).toBeNull();
   });
 
   it('should detect nighttime when dt is after sunset', () => {
@@ -89,12 +152,6 @@ describe('WeatherMapper', () => {
     const weather = WeatherMapper.toDomain(beforeSunrise);
 
     expect(weather.isNight).toBe(true);
-  });
-
-  it('should handle missing precipitation (default to 0)', () => {
-    const weather = WeatherMapper.toDomain(dayResponse);
-
-    expect(weather.precipitation).toBe(0);
   });
 
   it('should handle positive and negative temperatures', () => {

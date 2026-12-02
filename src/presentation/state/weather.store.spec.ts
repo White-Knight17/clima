@@ -17,7 +17,16 @@ function createMockWeather(overrides: Partial<Weather> = {}): Weather {
     conditionCode: 800,
     windSpeed: 3.6,
     windDirection: 220,
-    precipitation: 0,
+    rainMm1h: 0,
+    snowMm1h: 0,
+    visibilityM: 10000,
+    pressureHpa: 1013,
+    cloudCoverPct: 20,
+    latitude: 40.41,
+    longitude: -3.7,
+    sunriseUnix: 1700000000,
+    sunsetUnix: 1700040000,
+    observedAtUnix: 1700020000,
     icon: '01d',
     isNight: false,
     ...overrides,
@@ -33,6 +42,7 @@ function createMockForecast(overrides: Partial<Forecast> = {}): Forecast {
     conditionCode: 800,
     description: 'clear sky',
     icon: '01d',
+    precipitationChancePct: 0,
     ...overrides,
   };
 }
@@ -46,6 +56,7 @@ describe('WeatherStore', () => {
       getCurrentWeather: vi.fn(),
       getWeatherByCoordinates: vi.fn(),
       getForecast: vi.fn(),
+      getForecastByCoordinates: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -133,14 +144,44 @@ describe('WeatherStore', () => {
 
   describe('loadWeatherByCoordinates', () => {
     it('should call coordinate use case and update currentWeather', async () => {
-      const weather = createMockWeather({ city: 'Paris', lat: 48.8566, lon: 2.3522 } as any);
+      const weather = createMockWeather({ city: 'Paris', latitude: 48.8566, longitude: 2.3522 });
       vi.mocked(mockRepo.getWeatherByCoordinates).mockResolvedValue(weather);
-      vi.mocked(mockRepo.getForecast).mockResolvedValue([]);
+      vi.mocked(mockRepo.getForecastByCoordinates).mockResolvedValue([]);
 
       await store.loadWeatherByCoordinates(48.8566, 2.3522);
 
       expect(mockRepo.getWeatherByCoordinates).toHaveBeenCalledWith(48.8566, 2.3522);
       expect(store.currentWeather()?.city).toBe('Paris');
+      expect(store.isLoading()).toBe(false);
+    });
+
+    it('should load the forecast for the same coordinates so a first visit is complete', async () => {
+      const weather = createMockWeather({ city: 'Paris' });
+      const forecast = [
+        createMockForecast({ dayName: 'Mon' }),
+        createMockForecast({ date: '2026-08-02', dayName: 'Tue' }),
+      ];
+      vi.mocked(mockRepo.getWeatherByCoordinates).mockResolvedValue(weather);
+      vi.mocked(mockRepo.getForecastByCoordinates).mockResolvedValue(forecast);
+
+      await store.loadWeatherByCoordinates(48.8566, 2.3522);
+
+      expect(mockRepo.getForecastByCoordinates).toHaveBeenCalledWith(48.8566, 2.3522);
+      expect(store.forecast()).toEqual(forecast);
+      expect(store.isLoading()).toBe(false);
+    });
+
+    it('should keep the current weather when only the forecast request fails', async () => {
+      const weather = createMockWeather({ city: 'Paris' });
+      vi.mocked(mockRepo.getWeatherByCoordinates).mockResolvedValue(weather);
+      vi.mocked(mockRepo.getForecastByCoordinates).mockRejectedValue(
+        new Error('Forecast unavailable'),
+      );
+
+      await store.loadWeatherByCoordinates(48.8566, 2.3522);
+
+      expect(store.currentWeather()).toEqual(weather);
+      expect(store.forecast()).toBeNull();
       expect(store.isLoading()).toBe(false);
     });
 

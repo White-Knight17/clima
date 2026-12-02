@@ -8,7 +8,9 @@ interface DayGroup {
 
 export class ForecastMapper {
   static toDomain(response: OpenWeatherForecastResponse): Forecast[] {
-    const groups = ForecastMapper.groupByDay(response.list);
+    // 40 three-hour slots can touch six calendar dates at the edges; the
+    // product is a five day outlook, so the trailing partial day is dropped.
+    const groups = ForecastMapper.groupByDay(response.list).slice(0, 5);
 
     return groups.map((group) => ForecastMapper.mapDayGroup(group));
   }
@@ -48,7 +50,15 @@ export class ForecastMapper {
       conditionCode: predominant.id,
       description: predominant.description,
       icon: predominant.icon,
+      precipitationChancePct: ForecastMapper.getPeakPrecipitationChance(group.entries),
     };
+  }
+
+  /** Highest probability of precipitation of the day, as a percentage. */
+  private static getPeakPrecipitationChance(entries: OpenWeatherForecastItem[]): number {
+    const peak = Math.max(...entries.map((entry) => entry.pop ?? 0));
+
+    return Math.round(peak * 100);
   }
 
   private static getPredominantCondition(entries: OpenWeatherForecastItem[]): {

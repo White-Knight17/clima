@@ -38,8 +38,7 @@ export class WeatherApiService {
       .pipe(catchError((error: HttpErrorResponse) => this.handleError(error)));
   }
 
-  getWeatherByCoords(lat: number, lon: number): Observable<OpenWeatherCurrentResponse> {
-    const params = new HttpParams()
+  getWeatherByCoords(lat: number, lon: number): Observable<OpenWeatherCurrentResponse> {    const params = new HttpParams()
       .set('lat', lat.toString())
       .set('lon', lon.toString())
       .set('appid', this.apiKey)
@@ -47,6 +46,18 @@ export class WeatherApiService {
 
     return this.http
       .get<OpenWeatherCurrentResponse>(`${this.baseUrl}/weather`, { params })
+      .pipe(catchError((error: HttpErrorResponse) => this.handleError(error)));
+  }
+
+  getForecastByCoords(lat: number, lon: number): Observable<OpenWeatherForecastResponse> {
+    const params = new HttpParams()
+      .set('lat', lat.toString())
+      .set('lon', lon.toString())
+      .set('appid', this.apiKey)
+      .set('units', 'metric');
+
+    return this.http
+      .get<OpenWeatherForecastResponse>(`${this.baseUrl}/forecast`, { params })
       .pipe(catchError((error: HttpErrorResponse) => this.handleError(error)));
   }
 
