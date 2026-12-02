@@ -1,15 +1,26 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { animate, utils } from 'animejs';
 import { WeatherStore } from '../../state/weather.store';
 import { SearchBarComponent } from '../../components/search-bar/search-bar.component';
 import { SkeletonLoaderComponent } from '../../components/skeleton-loader/skeleton-loader.component';
 import { ErrorToastComponent } from '../../components/error-toast/error-toast.component';
-import { MetricBandComponent } from '../../components/metric-band/metric-band.component';
+import { InstrumentPanelComponent } from '../../components/instrument-panel/instrument-panel.component';
 import { ForecastStripComponent } from '../../components/forecast-strip/forecast-strip.component';
-import { TemperatureComponent } from '../../components/temperature/temperature.component';
-import { SkySurfaceComponent } from '../../atmosphere/sky-surface.component';
-import { atmosphereFor, temperatureAccent } from '../../atmosphere/atmosphere.model';
+import { OdometerComponent } from '../../components/odometer/odometer.component';
+import { SunPathComponent } from '../../components/sun-path/sun-path.component';
+import { fieldFor } from '../../design/field-palette';
 import { formatObservedAt } from '../../format/weather-format';
+import { prefersReducedMotion } from '../../motion';
 
 @Component({
   selector: 'app-home',
@@ -19,93 +30,149 @@ import { formatObservedAt } from '../../format/weather-format';
     SearchBarComponent,
     SkeletonLoaderComponent,
     ErrorToastComponent,
-    MetricBandComponent,
+    InstrumentPanelComponent,
     ForecastStripComponent,
-    TemperatureComponent,
-    SkySurfaceComponent,
+    OdometerComponent,
+    SunPathComponent,
   ],
   template: `
-    <main class="flex min-h-dvh flex-col bg-ink">
-      <!-- The sky is the whole decoration. Everything else is type and rules. -->
-      <section
-        class="relative isolate flex min-h-[54dvh] flex-col px-5 pt-5 pb-7 sm:px-8 lg:px-12"
+    <main
+      class="flex min-h-dvh flex-col transition-colors duration-700"
+      [style.background-color]="palette().field"
+      [style.color]="palette().ink"
+    >
+      <header
+        data-enter="bar"
+        class="flex items-center justify-between gap-4 border-b-2 border-current px-4 py-3 sm:px-6"
       >
-        <app-sky-surface [weather]="weather()" />
+        <h1 class="instrument-label text-[0.78rem]!">{{ place() }}</h1>
+        <div class="w-44 shrink-0 sm:w-64">
+          <app-search-bar />
+        </div>
+      </header>
 
-        <header class="relative z-10 flex items-start justify-between gap-6" [class]="skyTone()">
-          <h1 class="max-w-[9rem] font-prose text-sm leading-tight sm:max-w-none">
-            {{ place() }}
-          </h1>
-          <div class="w-44 shrink-0 sm:w-64">
-            <app-search-bar />
-          </div>
-        </header>
-
-        <div class="relative z-10 mt-auto" [class]="skyTone()">
+      <div class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1.1fr_0.9fr]">
+        <section
+          data-enter="hero"
+          class="flex min-h-0 flex-col justify-center border-b-2 border-current px-4 py-5 sm:px-6 lg:border-b-0 lg:border-r-2"
+        >
           @if (weather(); as current) {
-            <app-temperature
-              [value]="current.temperature"
-              class="block text-[clamp(4.5rem,22vw,12rem)]"
+            <app-odometer
+              [celsius]="current.temperature"
+              class="block text-[clamp(5.5rem,16vw,11rem)]"
             />
-            <p
-              class="mt-4 max-w-md font-prose text-[1.05rem] leading-snug italic first-letter:uppercase"
-            >
+
+            <p class="mt-5 max-w-md text-[1.15rem] leading-[1.12] first-letter:uppercase">
               {{ current.description }}, feels like
               {{ current.feelsLike | number: '1.0-0' }}°
             </p>
+
+            <div class="mt-10">
+              <app-sun-path
+                [sunriseUnix]="current.sunriseUnix"
+                [sunsetUnix]="current.sunsetUnix"
+                [observedAtUnix]="current.observedAtUnix"
+                [isNight]="current.isNight"
+                [accent]="palette().accent"
+              />
+            </div>
           } @else if (store.isLoading()) {
             <app-skeleton-loader />
           } @else {
-            <p class="max-w-sm font-prose text-[1.05rem] leading-snug">
-              Search for a city, or allow location, and the sky fills in.
+            <p class="max-w-sm text-lg leading-tight">
+              Search for a city, or allow location, and the panel fills in.
             </p>
           }
-        </div>
-      </section>
+        </section>
+
+        <app-instrument-panel
+          data-enter="panel"
+          class="block"
+          [style.background-color]="palette().panel"
+          [weather]="weather()"
+          [accent]="palette().accent"
+        />
+      </div>
 
       <app-error-toast />
-      <app-metric-band [weather]="weather()" />
-      <app-forecast-strip [forecast]="store.forecast()" [accent]="accent()" />
 
-      <footer class="mt-auto border-t border-paper/10 px-5 py-4 sm:px-8 lg:px-12">
-        <p class="font-prose text-xs text-paper-dim">
-          @if (weather(); as current) {
-            {{ observedAt(current.observedAtUnix) }} · OpenWeatherMap
-          } @else {
-            Data by OpenWeatherMap
-          }
-        </p>
+      <app-forecast-strip
+        data-enter="strip"
+        [forecast]="store.forecast()"
+        [accent]="palette().accent"
+      />
+
+      <footer
+        class="flex items-center justify-between border-t-2 border-current px-4 py-2 sm:px-6"
+      >
+        <p class="instrument-label opacity-70">{{ observed() }}</p>
+        <p class="instrument-label opacity-70">OpenWeatherMap</p>
       </footer>
     </main>
   `,
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, OnDestroy {
   protected readonly store = inject(WeatherStore);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private running: Array<{ revert: () => void }> = [];
+
   protected readonly weather = computed(() => this.store.currentWeather());
+  protected readonly palette = computed(() => fieldFor(this.weather()));
 
   protected readonly place = computed(() => {
     const current = this.weather();
-    if (!current) return 'Your sky';
-    return `${current.city}, ${current.country}`;
+    return current ? `${current.city}, ${current.country}` : 'Awaiting a reading';
   });
 
-  /** Dark ink on a pale sky, warm paper on a deep one. */
-  protected readonly skyTone = computed(() =>
-    atmosphereFor(this.weather()).textOnSky === 'ink' ? 'text-ink' : 'text-paper',
-  );
-
-  protected readonly accent = computed(() => {
+  protected readonly observed = computed(() => {
     const current = this.weather();
-    return current ? temperatureAccent(current.temperature) : '#9cc8f0';
+    return current ? formatObservedAt(current.observedAtUnix) : 'No reading yet';
   });
+
+  constructor() {
+    afterNextRender(() => this.playEntrance());
+  }
 
   ngOnInit(): void {
     this.requestGeolocation();
   }
 
-  protected observedAt(unixSeconds: number): string {
-    return formatObservedAt(unixSeconds);
+  ngOnDestroy(): void {
+    this.running.forEach((animation) => animation.revert());
+    this.running.length = 0;
+  }
+
+  /**
+   * One orchestrated entrance, not a fade on every block: the bar drops, the
+   * hero rises, the panel and the strip follow. Under reduced motion every
+   * value is written directly.
+   */
+  private playEntrance(): void {
+    const blocks = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>('[data-enter]'),
+    );
+    if (!blocks.length) return;
+
+    if (prefersReducedMotion()) {
+      utils.set(blocks, { opacity: 1, translateY: 0 });
+      return;
+    }
+
+    blocks.forEach((block, index) => {
+      const role = block.dataset['enter'];
+      const from = role === 'bar' ? -14 : role === 'hero' ? 18 : 26;
+
+      this.running.push(
+        animate(block, {
+          opacity: [0, 1],
+          translateY: [from, 0],
+          duration: 640,
+          delay: index * 90,
+          ease: 'out(3)',
+        }),
+      );
+    });
   }
 
   private requestGeolocation(): void {

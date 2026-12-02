@@ -7,6 +7,7 @@ import { makeWeather, makeForecast } from '../../../testing/weather.factory';
 
 describe('HomePage', () => {
   let fixture: ComponentFixture<HomePage>;
+  let reducedMotion = true;
 
   function createStore(options: {
     weather?: ReturnType<typeof makeWeather> | null;
@@ -43,9 +44,10 @@ describe('HomePage', () => {
   }
 
   beforeEach(() => {
-    // jsdom does not implement matchMedia; the sky surface reads it on init.
+    reducedMotion = true;
+
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: false,
+      matches: reducedMotion && query.includes('prefers-reduced-motion'),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -65,25 +67,35 @@ describe('HomePage', () => {
     vi.restoreAllMocks();
   });
 
+  it('should paint the field from the condition palette', async () => {
+    await setup(createStore({ weather: makeWeather({ conditionCode: 800, isNight: false }) }));
+
+    const main = fixture.nativeElement.querySelector('main') as HTMLElement;
+
+    expect(main.style.backgroundColor).toBe('rgb(255, 197, 61)');
+  });
+
+  it('should use a different field for a night reading', async () => {
+    await setup(createStore({ weather: makeWeather({ conditionCode: 800, isNight: true }) }));
+
+    const main = fixture.nativeElement.querySelector('main') as HTMLElement;
+
+    expect(main.style.backgroundColor).toBe('rgb(16, 26, 51)');
+  });
+
   it('should render the search bar so a visit is never a dead end', async () => {
     await setup();
 
     expect(fixture.nativeElement.querySelector('app-search-bar')).toBeTruthy();
   });
 
-  it('should invite a search before any weather has arrived', async () => {
+  it('should invite a search before any reading has arrived', async () => {
     await setup();
 
     expect(fixture.nativeElement.textContent).toContain('Search for a city');
   });
 
-  it('should keep the sky canvas mounted as the page backdrop', async () => {
-    await setup();
-
-    expect(fixture.nativeElement.querySelector('app-sky-surface')).toBeTruthy();
-  });
-
-  it('should render the hero temperature, the band and the strip for a reading', async () => {
+  it('should compose the odometer, the panel, the sun path and the strip', async () => {
     await setup(
       createStore({
         weather: makeWeather({ temperature: 27.4, city: 'Palermo', country: 'AR' }),
@@ -93,8 +105,9 @@ describe('HomePage', () => {
 
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('app-temperature')?.textContent).toContain('27');
-    expect(element.querySelector('app-metric-band dl')).toBeTruthy();
+    expect(element.querySelector('app-odometer')).toBeTruthy();
+    expect(element.querySelector('app-instrument-panel')).toBeTruthy();
+    expect(element.querySelector('app-sun-path')).toBeTruthy();
     expect(element.querySelector('app-forecast-strip ol')).toBeTruthy();
     expect(element.textContent).toContain('Palermo, AR');
   });
@@ -105,7 +118,7 @@ describe('HomePage', () => {
     expect(fixture.nativeElement.querySelector('app-skeleton-loader')).toBeTruthy();
   });
 
-  it('should place the error message inside the page', async () => {
+  it('should carry the error message inside the panel', async () => {
     await setup(createStore({ error: 'City not found. Please try again.' }));
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
@@ -119,22 +132,21 @@ describe('HomePage', () => {
     expect(navigator.geolocation.getCurrentPosition).toHaveBeenCalledTimes(1);
   });
 
-  it('should fall back to manual search when location is unavailable', async () => {
+  it('should survive without a geolocation API', async () => {
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: undefined });
 
     await expect(setup()).resolves.toBeTruthy();
     expect(fixture.nativeElement.querySelector('app-search-bar')).toBeTruthy();
   });
 
-  it('should colour the hero from the sky so text stays readable', async () => {
-    await setup(
-      createStore({
-        weather: makeWeather({ conditionCode: 741, cloudCoverPct: 100, isNight: false }),
-      }),
+  it('should reveal every block immediately when reduced motion is requested', async () => {
+    await setup(createStore({ weather: makeWeather() }));
+
+    const blocks = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-enter]') as NodeListOf<HTMLElement>,
     );
 
-    const hero = fixture.nativeElement.querySelector('header') as HTMLElement;
-
-    expect(hero.className).toContain('text-ink');
+    expect(blocks.length).toBeGreaterThan(2);
+    expect(blocks.every((block) => block.style.opacity === '1')).toBe(true);
   });
 });

@@ -10,7 +10,7 @@ const DEBOUNCE_MS = 300;
   imports: [FormsModule],
   template: `
     <div
-      class="flex items-end gap-3 border-b border-paper/25 pb-2 transition-colors duration-300 focus-within:border-paper"
+      class="flex items-end gap-3 border-b border-current/40 pb-2 transition-colors duration-300 focus-within:border-current"
     >
       <label for="city-search" class="sr-only">City</label>
       <input
@@ -23,14 +23,14 @@ const DEBOUNCE_MS = 300;
         aria-label="Search for a city"
         autocomplete="off"
         spellcheck="false"
-        class="w-full min-w-0 bg-transparent font-display text-[0.95rem] text-current placeholder:text-current/40 focus:outline-none"
+        class="w-full min-w-0 bg-transparent font-display text-[0.95rem] text-current placeholder:text-current/45 focus:outline-none"
       />
 
       <button
         type="button"
         (click)="onSearch()"
         aria-label="Search"
-        class="shrink-0 font-prose text-sm text-current/70 underline decoration-current/30 underline-offset-4 transition-colors hover:text-current hover:decoration-current"
+        class="shrink-0 font-prose text-sm text-current/80 underline decoration-current/40 underline-offset-4 transition-colors hover:text-current hover:decoration-current"
       >
         Search
       </button>

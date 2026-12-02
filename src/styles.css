@@ -1,12 +1,7 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-ink: #0c1116;
-  --color-ink-soft: #141c24;
-  --color-paper: #edf1f4;
-  --color-paper-dim: #9fadb9;
-  --font-display: 'Archivo', ui-sans-serif, system-ui, sans-serif;
-  --font-prose: 'Newsreader', ui-serif, Georgia, serif;
+  --font-instrument: 'Anybody', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -17,33 +12,47 @@
 
   body {
     margin: 0;
-    background-color: var(--color-ink);
-    color: var(--color-paper);
-    font-family: var(--font-prose);
+    background-color: #12181c;
+    color: #f6f2e8;
+    font-family: var(--font-instrument);
+    font-variation-settings: 'wdth' 100;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-paper);
-    outline-offset: 3px;
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: currentColor;
   }
 }
 
 /**
- * The temperature is set as a block of type: expanded width, tabular figures
- * so a rolling value never reflows the page, and no tracking above the size
- * where it would close up.
+ * Silk-screen labels on a physical instrument: short, tight, uppercase because
+ * that is how a real panel is printed, not as decoration above a heading.
  */
-.display-number {
-  font-family: var(--font-display);
-  font-variation-settings: 'wdth' 112;
+.instrument-label {
+  font-family: var(--font-instrument);
+  font-size: 0.66rem;
+  font-variation-settings: 'wdth' 92;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.instrument-value {
+  font-family: var(--font-instrument);
+  font-size: 1.05rem;
+  font-variation-settings: 'wdth' 90;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
-  line-height: 0.82;
+  line-height: 1.1;
+}
+
+.width-narrow {
+  font-variation-settings: 'wdth' 80;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { ForecastStripComponent } from './forecast-strip.component';
 import { makeForecast } from '../../../testing/weather.factory';
 
 describe('ForecastStripComponent', () => {
   let fixture: ComponentFixture<ForecastStripComponent>;
+  const originalMatchMedia = window.matchMedia;
 
   const fiveDays = [
     makeForecast({ dayName: 'Mon', precipitationChancePct: 0 }),
@@ -14,7 +15,18 @@ describe('ForecastStripComponent', () => {
     makeForecast({ date: '2026-08-05', dayName: 'Fri', precipitationChancePct: 90 }),
   ];
 
-  async function setup(forecast = fiveDays, accent = '#f0b65c'): Promise<void> {
+  async function setup(forecast: ReturnType<typeof makeForecast>[] | null = fiveDays, accent = '#e4572e'): Promise<void> {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
     await TestBed.configureTestingModule({ imports: [ForecastStripComponent] }).compileComponents();
 
     fixture = TestBed.createComponent(ForecastStripComponent);
@@ -23,7 +35,19 @@ describe('ForecastStripComponent', () => {
     fixture.detectChanges();
   }
 
-  it('should render five columns', async () => {
+  beforeEach(() => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    vi.restoreAllMocks();
+  });
+
+  it('should render one column per day', async () => {
     await setup();
 
     expect(fixture.nativeElement.querySelectorAll('li')).toHaveLength(5);
@@ -54,20 +78,20 @@ describe('ForecastStripComponent', () => {
     expect(bars[4].style.width).toBe('90%');
   });
 
-  it('should print the exact probability next to the chart', async () => {
+  it('should print the exact probability under the chart', async () => {
     await setup();
 
     expect(fixture.nativeElement.textContent).toContain('72%');
   });
 
   it('should paint the bars with the accent derived from the temperature', async () => {
-    await setup(fiveDays, '#f07a3c');
+    await setup(fiveDays, '#e4572e');
 
     const bar = fixture.nativeElement.querySelector(
       '[data-testid="precipitation-bar"]',
     ) as HTMLElement;
 
-    expect(bar.style.backgroundColor).toBe('rgb(240, 122, 60)');
+    expect(bar.style.backgroundColor).toBe('rgb(228, 87, 46)');
   });
 
   it('should describe the chance of precipitation to a screen reader', async () => {
@@ -77,9 +101,7 @@ describe('ForecastStripComponent', () => {
   });
 
   it('should render nothing when there is no forecast', async () => {
-    await TestBed.configureTestingModule({ imports: [ForecastStripComponent] }).compileComponents();
-    fixture = TestBed.createComponent(ForecastStripComponent);
-    fixture.detectChanges();
+    await setup(null);
 
     expect(fixture.nativeElement.querySelector('ol')).toBeNull();
   });

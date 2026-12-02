@@ -71,3 +71,31 @@ Rejected defaults: cream+serif+clay, near-black+acid accent, broadsheet columns,
 
 - `src/environments/environment.ts` and `environment.prod.ts` commit a live OpenWeatherMap API key in a public GitHub repo (`White-Knight17/clima`). Rotate the key and move it to a build-time env var before treating this repo as a portfolio artifact.
 - `npm install` reports 4 critical / 10 high advisories (transitive toolchain). Independent of this redesign.
+
+---
+
+## Revisión 2 — Instrumento de color (supersede S1, S4, S5, S6, S7)
+
+**L9 (user, verbatim):** "A decir verdad, no deja de ser generico,ya me habias usado ese tipo de fuentes. La verdad que me gustaba mas antes. Pense que ibas agregar animaciones ya que tenes skill como animejs, o algun desing"
+
+**L10 (user, verbatim):** "Instrumento de color (recomendado)" — answering the visual-language question.
+
+Accepted diagnosis: the editorial direction was a different generic; the grotesque+italic-serif pairing is a template move; the app lost colour and life; motion was requested from the start and was not delivered.
+
+Specs replacing the earlier ones:
+
+- **S11 — Field, not sky.** The page background is one saturated flat colour derived from the condition (storm indigo, clear amber, rain blue, snow ice, night navy), with a secondary panel tone. No canvas, no gradient mesh, no blur.
+- **S12 — Chunky instrument geometry.** 2 px rules in ink, radius 0, one hard offset shadow on the hero block. No soft shadows, no translucent surfaces.
+- **S13 — Typography is a system, not a pairing.** One variable family (Anybody) used through its width axis: numeric width follows the temperature, labels stay narrow. No second serif.
+- **S14 — Instrument motion (anime.js v5).** Odometer digits on the temperature, spring-driven gauge needles for pressure and humidity, a sun-path marker placed from the real solar elevation, one orchestrated entrance timeline with stagger, and colour/needle/digit transitions on city change.
+- **S15 — Reduced motion.** Every animation writes its final value with `utils.set()` and skips; `createScope().revert()` runs on destroy.
+
+Tasks: T8 field palette model · T9 solar arc + gauge + odometer pure models · T10 odometer and gauge components · T11 sun path · T12 page composition · T13 strip and states · T14 anime.js entrance/transition timelines and cleanup.
+
+### Revisión 2 — verification
+
+**L11 — Result.** The editorial direction and the sky canvas were removed (`src/presentation/atmosphere/`, `temperature`, `metric-band` deleted). Built: `design/field-palette.ts` (condition -> field/panel/ink/accent, panel derived by mixing the field toward its ink), `design/instrument-geometry.ts` (sun elevation, day progress, arc point, gauge angle, tick geometry, odometer cells), and three anime.js instruments — odometer (digit columns roll), gauge (240° dial, needle springs), sun path (marker placed from the real elevation, no marker at night). The page composes a staged entrance, a colour wash on city change, and a hover lift on the forecast columns. Every animation writes final values with `utils.set()` under reduced motion and is reverted on destroy.
+
+**L12 — Evidence.** `npm test`: 27 files, 197 tests green. `ng build` clean, 107 kB initial transfer. Captured against the live API in headless Chromium at 1440x900 and 390x844: overcast day (light blue field), night (navy field, cream type, "Sun below the horizon"), mobile single column. Two capture traps worth remembering: headless Chrome does not advance CSS transitions under `--virtual-time-budget` (screenshots showed half-washed fields until `transition: none` was injected into the throwaway preview copy), and a `createTimeline()` built in `afterNextRender` stranded its later targets at opacity 0, so the entrance uses one `animate()` per block with an index delay.
+
+**L13 — Bugs found by looking.** The gauge arc was a 180° semicircle while its ticks spanned the 240° sweep, so the outer ticks sat outside the dial. The odometer clipped at 0.78em and let the next digit bleed in; fixed with a full 1em cell plus `clip-path: inset(0.08em 0)`.
