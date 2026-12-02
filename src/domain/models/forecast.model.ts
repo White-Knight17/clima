@@ -6,4 +6,6 @@ export interface Forecast {
   conditionCode: number;
   description: string;
   icon: string;
+  /** Highest probability of precipitation of the day, as a percentage. */
+  precipitationChancePct: number;
 }

@@ -5,4 +5,5 @@ export interface IWeatherRepository {
   getCurrentWeather(city: string): Promise<Weather>;
   getWeatherByCoordinates(lat: number, lon: number): Promise<Weather>;
   getForecast(city: string): Promise<Forecast[]>;
+  getForecastByCoordinates(lat: number, lon: number): Promise<Forecast[]>;
 }

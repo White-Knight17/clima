@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GetWeatherByCityUseCase } from './get-weather-by-city.use-case';
 import { IWeatherRepository } from '../repositories/weather.repository';
-import { Weather } from '../models/weather.model';
+import { makeWeather } from '../../testing/weather.factory';
 
 describe('GetWeatherByCityUseCase', () => {
   function createMockRepo(): IWeatherRepository {
@@ -9,24 +9,12 @@ describe('GetWeatherByCityUseCase', () => {
       getCurrentWeather: vi.fn(),
       getWeatherByCoordinates: vi.fn(),
       getForecast: vi.fn(),
+      getForecastByCoordinates: vi.fn(),
     };
   }
 
   it('should call repository.getCurrentWeather with the provided city', async () => {
-    const mockWeather: Weather = {
-      city: 'London',
-      country: 'GB',
-      temperature: 20,
-      feelsLike: 18,
-      humidity: 65,
-      description: 'clear sky',
-      conditionCode: 800,
-      windSpeed: 3.6,
-      windDirection: 220,
-      precipitation: 0,
-      icon: '01d',
-      isNight: false,
-    };
+    const mockWeather = makeWeather({ city: 'London', country: 'GB', temperature: 20 });
 
     const mockRepo = createMockRepo();
     vi.mocked(mockRepo.getCurrentWeather).mockResolvedValue(mockWeather);
@@ -51,20 +39,7 @@ describe('GetWeatherByCityUseCase', () => {
   });
 
   it('should handle different cities correctly', async () => {
-    const tokyoWeather: Weather = {
-      city: 'Tokyo',
-      country: 'JP',
-      temperature: 28,
-      feelsLike: 30,
-      humidity: 70,
-      description: 'few clouds',
-      conditionCode: 801,
-      windSpeed: 2.0,
-      windDirection: 90,
-      precipitation: 0,
-      icon: '02d',
-      isNight: false,
-    };
+    const tokyoWeather = makeWeather({ city: 'Tokyo', country: 'JP', temperature: 28 });
 
     const mockRepo = createMockRepo();
     vi.mocked(mockRepo.getCurrentWeather).mockResolvedValue(tokyoWeather);

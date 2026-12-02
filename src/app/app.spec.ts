@@ -5,6 +5,7 @@ import { Component, signal } from '@angular/core';
 import { App } from './app';
 import { WeatherStore } from '../presentation/state/weather.store';
 import { Weather } from '../domain/models/weather.model';
+import { makeWeather } from '../testing/weather.factory';
 
 // Hoisted mocks so vitest intercepts module loading
 const { mockLenisDestroy, mockLenisRaf, mockLenisConstructed } = vi.hoisted(() => {
@@ -148,20 +149,15 @@ describe('App', () => {
 
   it('should have dynamic background class from weather condition', async () => {
     const { mockStore } = await setup();
-    mockStore.currentWeather.set({
-      city: 'Paris',
-      country: 'FR',
-      temperature: 15,
-      feelsLike: 13,
-      humidity: 80,
-      description: 'moderate rain',
-      conditionCode: 501,
-      windSpeed: 5,
-      windDirection: 180,
-      precipitation: 90,
-      icon: '10d',
-      isNight: false,
-    });
+    mockStore.currentWeather.set(
+      makeWeather({
+        city: 'Paris',
+        country: 'FR',
+        temperature: 15,
+        description: 'moderate rain',
+        conditionCode: 501,
+      }),
+    );
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -172,20 +168,15 @@ describe('App', () => {
 
   it('should have clear sky background class for clear weather', async () => {
     const { mockStore } = await setup();
-    mockStore.currentWeather.set({
-      city: 'Madrid',
-      country: 'ES',
-      temperature: 28,
-      feelsLike: 27,
-      humidity: 40,
-      description: 'clear sky',
-      conditionCode: 800,
-      windSpeed: 3,
-      windDirection: 220,
-      precipitation: 0,
-      icon: '01d',
-      isNight: false,
-    });
+    mockStore.currentWeather.set(
+      makeWeather({
+        city: 'Madrid',
+        country: 'ES',
+        temperature: 28,
+        description: 'clear sky',
+        conditionCode: 800,
+      }),
+    );
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -196,20 +187,17 @@ describe('App', () => {
 
   it('should apply night background for night weather', async () => {
     const { mockStore } = await setup();
-    mockStore.currentWeather.set({
-      city: 'Tokyo',
-      country: 'JP',
-      temperature: 20,
-      feelsLike: 19,
-      humidity: 60,
-      description: 'clear sky',
-      conditionCode: 800,
-      windSpeed: 2,
-      windDirection: 90,
-      precipitation: 0,
-      icon: '01n',
-      isNight: true,
-    });
+    mockStore.currentWeather.set(
+      makeWeather({
+        city: 'Tokyo',
+        country: 'JP',
+        temperature: 20,
+        description: 'clear sky',
+        conditionCode: 800,
+        icon: '01n',
+        isNight: true,
+      }),
+    );
     fixture.detectChanges();
     await fixture.whenStable();
 

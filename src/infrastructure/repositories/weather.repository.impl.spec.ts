@@ -10,6 +10,7 @@ describe('WeatherRepositoryImpl', () => {
       getCurrentWeather: vi.fn(),
       getWeatherByCoords: vi.fn(),
       getForecast: vi.fn(),
+      getForecastByCoords: vi.fn(),
       geocode: vi.fn(),
     } as unknown as WeatherApiService;
   }
@@ -70,6 +71,17 @@ describe('WeatherRepositoryImpl', () => {
 
     expect(mockService.getWeatherByCoords).toHaveBeenCalledWith(51.51, -0.13);
     expect(weather.city).toBe('London');
+  });
+
+  it('should map the forecast for coordinates through ForecastMapper', async () => {
+    const mockService = createMockApiService();
+    vi.mocked(mockService.getForecastByCoords).mockReturnValue(of(mockApiForecast));
+
+    const repo = new WeatherRepositoryImpl(mockService);
+    const forecasts = await repo.getForecastByCoordinates(51.51, -0.13);
+
+    expect(mockService.getForecastByCoords).toHaveBeenCalledWith(51.51, -0.13);
+    expect(forecasts[0].highTemp).toBe(20);
   });
 
   it('should propagate errors from the API service', async () => {

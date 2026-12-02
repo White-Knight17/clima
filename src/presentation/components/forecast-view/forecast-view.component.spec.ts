@@ -44,6 +44,7 @@ function createForecastDay(overrides: Partial<Forecast> = {}): Forecast {
     conditionCode: 800,
     description: 'clear sky',
     icon: '01d',
+    precipitationChancePct: 0,
     ...overrides,
   };
 }

@@ -48,7 +48,15 @@ export class ForecastMapper {
       conditionCode: predominant.id,
       description: predominant.description,
       icon: predominant.icon,
+      precipitationChancePct: ForecastMapper.getPeakPrecipitationChance(group.entries),
     };
+  }
+
+  /** Highest probability of precipitation of the day, as a percentage. */
+  private static getPeakPrecipitationChance(entries: OpenWeatherForecastItem[]): number {
+    const peak = Math.max(...entries.map((entry) => entry.pop ?? 0));
+
+    return Math.round(peak * 100);
   }
 
   private static getPredominantCondition(entries: OpenWeatherForecastItem[]): {

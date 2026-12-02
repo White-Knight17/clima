@@ -27,4 +27,11 @@ export class WeatherRepositoryImpl implements IWeatherRepository {
     const response = await firstValueFrom(this.apiService.getForecast(city));
     return ForecastMapper.toDomain(response);
   }
+
+  async getForecastByCoordinates(lat: number, lon: number): Promise<Forecast[]> {
+    const response = await firstValueFrom(
+      this.apiService.getForecastByCoords(lat, lon),
+    );
+    return ForecastMapper.toDomain(response);
+  }
 }

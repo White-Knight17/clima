@@ -11,6 +11,7 @@ describe('Forecast model', () => {
       conditionCode: 802,
       description: 'scattered clouds',
       icon: '03d',
+      precipitationChancePct: 35,
     };
 
     expect(forecast.date).toBe('2026-08-01');
@@ -20,6 +21,7 @@ describe('Forecast model', () => {
     expect(forecast.conditionCode).toBe(802);
     expect(forecast.description).toBe('scattered clouds');
     expect(forecast.icon).toBe('03d');
+    expect(forecast.precipitationChancePct).toBe(35);
   });
 
   it('should handle forecast with extreme temperature range', () => {
@@ -31,6 +33,7 @@ describe('Forecast model', () => {
       conditionCode: 800,
       description: 'clear sky',
       icon: '01d',
+      precipitationChancePct: 0,
     };
 
     expect(extremeForecast.highTemp).toBe(40.0);
@@ -46,6 +49,7 @@ describe('Forecast model', () => {
       conditionCode: 500,
       description: 'light rain',
       icon: '10d',
+      precipitationChancePct: 80,
     };
 
     const forecast2: Forecast = {
@@ -56,9 +60,11 @@ describe('Forecast model', () => {
       conditionCode: 803,
       description: 'broken clouds',
       icon: '04d',
+      precipitationChancePct: 10,
     };
 
     expect(forecast1.date).not.toBe(forecast2.date);
     expect(forecast1.conditionCode).not.toBe(forecast2.conditionCode);
+    expect(forecast1.precipitationChancePct).toBeGreaterThan(forecast2.precipitationChancePct);
   });
 });

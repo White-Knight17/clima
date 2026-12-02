@@ -83,7 +83,9 @@ export function degreesToCompass(degrees: number): string {
               <line x1="12" y1="8" x2="12.01" y2="8"/>
             </svg>
             <span class="text-xs text-white/60">Visibility</span>
-            <span class="text-lg font-semibold text-white">—</span>
+            <span class="text-lg font-semibold text-white">
+              {{ w.visibilityM === null ? 'Unavailable' : (w.visibilityM / 1000 | number:'1.0-0') + ' km' }}
+            </span>
           </div>
 
           <!-- Precipitation -->
@@ -97,8 +99,8 @@ export function degreesToCompass(degrees: number): string {
               <path d="M16 14v1"/>
               <path d="M16 19v2"/>
             </svg>
-            <span class="text-xs text-white/60">Precipitation</span>
-            <span class="text-lg font-semibold text-white">{{ w.precipitation }}%</span>
+            <span class="text-xs text-white/60">Rain (1h)</span>
+            <span class="text-lg font-semibold text-white">{{ w.rainMm1h }} mm</span>
           </div>
 
           <!-- Clouds (condition-based) -->
@@ -106,8 +108,10 @@ export function degreesToCompass(degrees: number): string {
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-1 text-gray-300" aria-hidden="true">
               <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
             </svg>
-            <span class="text-xs text-white/60">Clouds</span>
-            <span class="text-lg font-semibold text-white">{{ getCloudCoverage(w.conditionCode) }}</span>
+            <span class="text-xs text-white/60">Cloud cover</span>
+            <span class="text-lg font-semibold text-white">
+              {{ w.cloudCoverPct === null ? 'Unavailable' : w.cloudCoverPct + '%' }}
+            </span>
           </div>
         </div>
       </div>

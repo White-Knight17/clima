@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GetWeatherByCoordinatesUseCase } from './get-weather-by-coordinates.use-case';
 import { IWeatherRepository } from '../repositories/weather.repository';
-import { Weather } from '../models/weather.model';
+import { makeWeather } from '../../testing/weather.factory';
 
 describe('GetWeatherByCoordinatesUseCase', () => {
   function createMockRepo(): IWeatherRepository {
@@ -9,24 +9,12 @@ describe('GetWeatherByCoordinatesUseCase', () => {
       getCurrentWeather: vi.fn(),
       getWeatherByCoordinates: vi.fn(),
       getForecast: vi.fn(),
+      getForecastByCoordinates: vi.fn(),
     };
   }
 
   it('should call repository.getWeatherByCoordinates with provided coordinates', async () => {
-    const mockWeather: Weather = {
-      city: 'Paris',
-      country: 'FR',
-      temperature: 22,
-      feelsLike: 20,
-      humidity: 55,
-      description: 'few clouds',
-      conditionCode: 801,
-      windSpeed: 3.0,
-      windDirection: 180,
-      precipitation: 10,
-      icon: '02d',
-      isNight: false,
-    };
+    const mockWeather = makeWeather({ city: 'Paris', country: 'FR', temperature: 22 });
 
     const mockRepo = createMockRepo();
     vi.mocked(mockRepo.getWeatherByCoordinates).mockResolvedValue(mockWeather);
@@ -52,20 +40,7 @@ describe('GetWeatherByCoordinatesUseCase', () => {
   });
 
   it('should handle southern hemisphere coordinates', async () => {
-    const mockWeather: Weather = {
-      city: 'Sydney',
-      country: 'AU',
-      temperature: 15,
-      feelsLike: 13,
-      humidity: 60,
-      description: 'partly cloudy',
-      conditionCode: 802,
-      windSpeed: 4.0,
-      windDirection: 270,
-      precipitation: 5,
-      icon: '03d',
-      isNight: false,
-    };
+    const mockWeather = makeWeather({ city: 'Sydney', country: 'AU', temperature: 15 });
 
     const mockRepo = createMockRepo();
     vi.mocked(mockRepo.getWeatherByCoordinates).mockResolvedValue(mockWeather);
