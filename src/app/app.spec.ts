@@ -5,7 +5,7 @@ import { Component, signal } from '@angular/core';
 import { App } from './app';
 import { WeatherStore } from '../presentation/state/weather.store';
 import { Weather } from '../domain/models/weather.model';
-import { makeWeather } from '../testing/weather.factory';
+
 
 // Hoisted mocks so vitest intercepts module loading
 const { mockLenisDestroy, mockLenisRaf, mockLenisConstructed } = vi.hoisted(() => {
@@ -147,62 +147,4 @@ describe('App', () => {
     expect(mockTickerRemove).toHaveBeenCalledTimes(1);
   });
 
-  it('should have dynamic background class from weather condition', async () => {
-    const { mockStore } = await setup();
-    mockStore.currentWeather.set(
-      makeWeather({
-        city: 'Paris',
-        country: 'FR',
-        temperature: 15,
-        description: 'moderate rain',
-        conditionCode: 501,
-      }),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wrapper = fixture.nativeElement.querySelector('.app-wrapper') as HTMLElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper.className).toContain('bg-rain');
-  });
-
-  it('should have clear sky background class for clear weather', async () => {
-    const { mockStore } = await setup();
-    mockStore.currentWeather.set(
-      makeWeather({
-        city: 'Madrid',
-        country: 'ES',
-        temperature: 28,
-        description: 'clear sky',
-        conditionCode: 800,
-      }),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wrapper = fixture.nativeElement.querySelector('.app-wrapper') as HTMLElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper.className).toContain('bg-clear-day');
-  });
-
-  it('should apply night background for night weather', async () => {
-    const { mockStore } = await setup();
-    mockStore.currentWeather.set(
-      makeWeather({
-        city: 'Tokyo',
-        country: 'JP',
-        temperature: 20,
-        description: 'clear sky',
-        conditionCode: 800,
-        icon: '01n',
-        isNight: true,
-      }),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const wrapper = fixture.nativeElement.querySelector('.app-wrapper') as HTMLElement;
-    expect(wrapper).toBeTruthy();
-    expect(wrapper.className).toContain('bg-night');
-  });
 });

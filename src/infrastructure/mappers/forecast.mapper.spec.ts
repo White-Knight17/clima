@@ -135,6 +135,22 @@ describe('ForecastMapper', () => {
     expect(forecasts[0].precipitationChancePct).toBe(0);
   });
 
+  it('should return at most five days even when the payload touches a sixth', () => {
+    const slots = Array.from({ length: 6 }, (_, day) =>
+      Array.from({ length: 4 }, (_, slot) => ({
+        dt: 1722470400 + (day * 4 + slot) * 10800,
+        main: { temp: 20, temp_min: 18, temp_max: 22, humidity: 70 },
+        weather: [{ id: 800, description: 'clear sky', icon: '01d' }],
+        dt_txt: `2026-08-0${day + 1} 0${slot * 3}:00:00`,
+        pop: 0.1,
+      })),
+    ).flat();
+
+    const forecasts = ForecastMapper.toDomain({ list: slots });
+
+    expect(forecasts).toHaveLength(5);
+  });
+
   it('should return empty array for empty forecast list', () => {
     const forecasts = ForecastMapper.toDomain({ list: [] });
 

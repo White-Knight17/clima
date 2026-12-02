@@ -1,44 +1,57 @@
-/* Tailwind CSS */
 @import 'tailwindcss';
 
-/* Dynamic Weather Backgrounds */
-.bg-clear-day {
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 30%, #60a5fa 60%, #93c5fd 100%);
+@theme {
+  --color-ink: #0c1116;
+  --color-ink-soft: #141c24;
+  --color-paper: #edf1f4;
+  --color-paper-dim: #9fadb9;
+  --font-display: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-prose: 'Newsreader', ui-serif, Georgia, serif;
 }
 
-.bg-night {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 30%, #334155 60%, #1e1b4b 100%);
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-prose);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
 }
 
-.bg-few-clouds {
-  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 30%, #94a3b8 60%, #93c5fd 100%);
+/**
+ * The temperature is set as a block of type: expanded width, tabular figures
+ * so a rolling value never reflows the page, and no tracking above the size
+ * where it would close up.
+ */
+.display-number {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 0.82;
 }
 
-.bg-cloudy {
-  background: linear-gradient(135deg, #64748b 0%, #94a3b8 30%, #cbd5e1 60%, #94a3b8 100%);
-}
-
-.bg-rain {
-  background: linear-gradient(135deg, #374151 0%, #4b5563 30%, #6b7280 60%, #4b5563 100%);
-}
-
-.bg-drizzle {
-  background: linear-gradient(135deg, #4b5563 0%, #6b7280 30%, #9ca3af 60%, #6b7280 100%);
-}
-
-.bg-thunderstorm {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 30%, #4338ca 40%, #6366f1 50%, #27272a 100%);
-}
-
-.bg-snow {
-  background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 30%, #cbd5e1 60%, #f8fafc 100%);
-}
-
-.bg-mist {
-  background: linear-gradient(135deg, #9ca3af 0%, #d1d5db 30%, #e5e7eb 60%, #d1d5db 100%);
-}
-
-/* Smooth theme transition */
-html, body {
-  transition: background 500ms ease-in-out;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
