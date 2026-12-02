@@ -51,10 +51,10 @@ import { prefersReducedMotion } from '../../motion';
         </div>
       </header>
 
-      <div class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[1.1fr_0.9fr]">
         <section
           data-enter="hero"
-          class="flex min-h-0 flex-col justify-center border-b-2 border-current px-4 py-5 sm:px-6 lg:border-b-0 lg:border-r-2"
+          class="flex min-h-0 flex-col justify-center border-b-2 border-current px-4 py-5 sm:px-6 md:border-b-0 md:border-r-2"
         >
           @if (weather(); as current) {
             <app-odometer
